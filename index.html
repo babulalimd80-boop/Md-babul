@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="hi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Discount % Calculator</title>
+  <style>
+    body{
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+      background:#f5f5f5;
+      display:flex;
+      justify-content:center;
+      align-items:center;
+      min-height:100vh;
+      margin:0;
+      padding:20px;
+    }
+    .card{
+      background:#ffffff;
+      padding:20px;
+      border-radius:12px;
+      box-shadow:0 6px 18px rgba(0,0,0,0.08);
+      width:320px;
+      box-sizing:border-box;
+    }
+    h2{ text-align:center; margin:0 0 12px; font-size:1.125rem; }
+    label{ font-size:0.9rem; display:block; margin:8px 0 6px; }
+    input{
+      width:100%;
+      padding:10px;
+      border-radius:8px;
+      border:1px solid #dcdcdc;
+      outline:none;
+      box-sizing:border-box;
+    }
+    input:focus{ box-shadow:0 0 0 3px rgba(255,122,60,0.12); border-color:#ff7a3c; }
+    button{
+      width:100%;
+      margin-top:12px;
+      padding:10px;
+      border:none;
+      border-radius:8px;
+      background:#ff7a3c;
+      color:#fff;
+      font-weight:600;
+      cursor:pointer;
+      font-size:0.95rem;
+    }
+    button[disabled]{ opacity:0.6; cursor:not-allowed; }
+    button:hover:not([disabled]){ background:#ff5c12; }
+    .result{ margin-top:12px; font-size:0.95rem; line-height:1.3; }
+    .error{ color:#d00000; margin-top:6px; font-size:0.9rem; min-height:1.1em; }
+    .muted{ color:#666; font-size:0.85rem; margin-top:8px; text-align:center; }
+  </style>
+</head>
+<body>
+  <main class="card" aria-labelledby="title">
+    <h2 id="title">Discount % Calculator</h2>
+
+    <form id="discountForm" novalidate>
+      <label for="price">Original Price (₹)</label>
+      <input
+        type="number"
+        id="price"
+        name="price"
+        inputmode="decimal"
+        placeholder="उदाहरण: 1000"
+        min="0.01"
+        step="0.01"
+        required
+        aria-describedby="priceHelp"
+      />
+      <div id="priceHelp" class="muted">न्यूनतम मान ₹0.01</div>
+
+      <label for="discount">Discount Percentage (%)</label>
+      <input
+        type="number"
+        id="discount"
+        name="discount"
+        inputmode="decimal"
+        placeholder="उदाहरण: 25"
+        min="0"
+        step="0.01"
+        required
+        aria-describedby="discountHelp"
+      />
+      <div id="discountHelp" class="muted">0 से 100 के बीच मान डालें (100 से अधिक भी दिया जा सकता है)</div>
+
+      <button type="submit" id="calculateBtn">Calculate</button>
+
+      <p id="error" class="error" role="alert" aria-live="assertive"></p>
+
+      <div id="output" class="result" role="status" aria-live="polite"></div>
+    </form>
+  </main>
+
+  <script>
+    (function () {
+      const form = document.getElementById('discountForm');
+      const priceEl = document.getElementById('price');
+      const discountEl = document.getElementById('discount');
+      const errorEl = document.getElementById('error');
+      const outputEl = document.getElementById('output');
+      const btn = document.getElementById('calculateBtn');
+
+      const currency = new Intl.NumberFormat('hi-IN', {
+        style: 'currency',
+        currency: 'INR',
+        maximumFractionDigits: 2,
+      });
+
+      function showError(message) {
+        errorEl.textContent = message || '';
+        outputEl.textContent = '';
+      }
+
+      function showResult(discountAmount, finalPrice) {
+        errorEl.textContent = '';
+        outputEl.innerHTML =
+          'Discount amount: ' + currency.format(discountAmount) + '<br>' +
+          'Final price: ' + currency.format(finalPrice);
+      }
+
+      function validateInputs(price, percent) {
+        if (!isFinite(price) || price <= 0) {
+          return 'कृपया वैध Original Price (₹) डालें।';
+        }
+        if (!isFinite(percent) || percent < 0) {
+          return 'कृपया वैध Discount Percentage (%) डालें।';
+        }
+        return '';
+      }
+
+      form.addEventListener('submit', function (ev) {
+        ev.preventDefault();
+        btn.disabled = true;
+        errorEl.textContent = '';
+        outputEl.textContent = '';
+
+        const price = Number(priceEl.value);
+        const percent = Number(discountEl.value);
+
+        const validationMsg = validateInputs(price, percent);
+        if (validationMsg) {
+          showError(validationMsg);
+          btn.disabled = false;
+          return;
+        }
+
+        // Optional: warn if percent is very large
+        if (percent > 100) {
+          // treat it as allowed, but show a small warning in the result
+          const discountAmount = price * (percent / 100);
+          const finalPrice = price - discountAmount;
+          showResult(discountAmount, finalPrice);
+          outputEl.innerHTML += '<div class="muted">नोट: छूट 100% से अधिक है — अंतिम मूल्य नकारात्मक हो सकता है।</div>';
+          btn.disabled = false;
+          return;
+        }
+
+        const discountAmount = price * (percent / 100);
+        const finalPrice = price - discountAmount;
+
+        showResult(discountAmount, finalPrice);
+        btn.disabled = false;
+      });
+
+      // Optional: instant validation on input change
+      [priceEl, discountEl].forEach((el) =>
+        el.addEventListener('input', () => {
+          if (errorEl.textContent) errorEl.textContent = '';
+        })
+      );
+    })();
+  </script>
+</body>
+</html>
